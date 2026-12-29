@@ -20,51 +20,57 @@
 </head>
 <body>
   <main id="appContainer" class="container">
-    <!-- KARTU UTAMA BIRU -->
+    <!-- KARTU UTAMA BIRU RINGKAS -->
     <header class="bento-card hero-card">
       <div class="hero-top">
         <div class="brand">
           <div class="brand-badge" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 3v18M3 12h18"/>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 4v16M4 12h16"/>
             </svg>
           </div>
-          <div class="brand-text">
-            <p id="greetingText" class="hero-greeting">Selamat datang</p>
-            <h1 id="instansiTitle">RSUD dr. R. Soetijono Blora</h1>
-          </div>
+          <h1 id="instansiTitle">RSUD dr. R. Soetijono Blora</h1>
         </div>
-        <div class="hero-actions">
-          <span id="networkBadge" class="pill pill-neutral">Memeriksa Sinyal</span>
-          <button id="btnRefreshInfo" type="button" class="btn btn-hero">
-            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
-              <polyline points="21 3 21 9 15 9"/>
-            </svg>
-            <span>Muat Ulang</span>
-          </button>
+        <button id="tabBtnAdmin" type="button" class="btn-admin-pill">Admin</button>
+      </div>
+
+      <div class="hero-main">
+        <div class="hero-clock-block">
+          <div class="hero-greet-row">
+            <p id="greetingText" class="hero-greeting">Selamat datang</p>
+            <span id="networkBadge" class="pill pill-neutral">Memeriksa</span>
+          </div>
+          <strong id="serverClock" class="clock-value">--:--:-- WIB</strong>
+        </div>
+
+        <div class="hero-status-block">
+          <span id="sessionStatusBadge" class="badge badge-neutral">Memeriksa</span>
+          <strong id="sessionName" class="hero-session-name">Memuat...</strong>
         </div>
       </div>
 
-      <div class="hero-metrics">
-        <div class="metric-tile metric-clock">
-          <span class="metric-label">Waktu Server</span>
-          <strong id="serverClock" class="clock-value">--:--:-- WIB</strong>
+      <div class="hero-meta-bar">
+        <div class="hero-meta-item">
+          <span class="meta-label">Tanggal</span>
+          <strong id="sessionDate" class="meta-value">-</strong>
         </div>
-        <div class="metric-tile">
-          <span class="metric-label">Tanggal</span>
-          <strong id="sessionDate" class="metric-value">-</strong>
-        </div>
-        <div class="metric-tile metric-status">
-          <span class="metric-label">Status Apel</span>
-          <div class="status-stack">
-            <span id="sessionStatusBadge" class="badge badge-neutral">Memeriksa</span>
-            <strong id="sessionName" class="metric-sub">Memuat...</strong>
+        <div class="hero-meta-item hero-countdown-wrap">
+          <div class="hero-countdown-text">
+            <span class="meta-label">Sisa waktu</span>
+            <strong id="sessionCountdown" class="meta-value">-</strong>
           </div>
-        </div>
-        <div class="metric-tile">
-          <span class="metric-label">Sisa Waktu</span>
-          <strong id="sessionCountdown" class="metric-value">-</strong>
+          <button
+            id="btnRefreshInfo"
+            type="button"
+            class="btn-icon-refresh"
+            aria-label="Muat ulang status apel"
+            title="Muat ulang"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+              <polyline points="21 3 21 9 15 9"/>
+            </svg>
+          </button>
         </div>
       </div>
     </header>
@@ -72,69 +78,57 @@
     <div id="configWarningBanner" class="banner banner-danger hidden"></div>
     <div id="announcementBanner" class="banner banner-note hidden"></div>
 
-    <!-- TAB NAVIGASI -->
-    <nav class="tabs" role="tablist" aria-label="Navigasi aplikasi">
-      <button id="tabBtnPresensi" type="button" class="tab-btn active" role="tab" aria-selected="true">Presensi Apel</button>
-      <button id="tabBtnAdmin" type="button" class="tab-btn" role="tab" aria-selected="false">Dasbor Admin</button>
-    </nav>
-
-    <!-- TAB PEGAWAI -->
+    <!-- TAMPILAN PRESENSI PEGAWAI -->
     <section id="viewPresensi" class="view-section">
-      <!-- BENTO INFO GPS AKTIF & PASANG LAYAR UTAMA -->
-      <div class="utility-bento">
-        <div class="bento-card gps-info-card">
-          <div class="tile-icon-wrap tile-icon-amber" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="3"/>
-              <path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>
-              <circle cx="12" cy="12" r="7"/>
-            </svg>
-          </div>
-          <div class="utility-copy">
-            <strong>Pastikan GPS Aktif &amp; Akurat</strong>
-            <p class="small-text" id="gpsInfoSummary">Aktifkan lokasi akurasi tinggi dan berada di area terbuka halaman apel sebelum memeriksa lokasi.</p>
-            <p class="device-chip-row">
-              ID perangkat lokal: <code id="deviceIdPreview">memuat...</code>
-            </p>
-          </div>
+      <!-- BANNER PASANG DI LAYAR UTAMA (BISA DITUTUP) -->
+      <div id="installBanner" class="bento-card install-banner hidden">
+        <div class="install-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <path d="M5 19h14"/>
+          </svg>
         </div>
-
-        <div id="installBanner" class="bento-card install-card hidden">
-          <div class="tile-icon-wrap tile-icon-teal" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 3v12"/>
-              <polyline points="7 10 12 15 17 10"/>
-              <path d="M5 19h14"/>
-            </svg>
-          </div>
-          <div class="utility-copy">
-            <strong>Pasang di Layar Utama</strong>
-            <p class="small-text">Akses presensi apel lebih cepat langsung dari layar utama ponsel Anda.</p>
-          </div>
-          <button id="btnInstallApp" type="button" class="btn btn-teal">Pasang di Layar Utama</button>
+        <div class="install-copy">
+          <strong>Pasang di Layar Utama</strong>
+          <span>Akses apel lebih cepat dari beranda ponsel.</span>
         </div>
-
-        <div id="iosInstallHint" class="bento-card install-card hidden">
-          <div class="tile-icon-wrap tile-icon-teal" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 16V4"/>
-              <polyline points="8 8 12 4 16 8"/>
-              <rect x="4" y="12" width="16" height="8" rx="3"/>
+        <div class="install-actions">
+          <button id="btnInstallApp" type="button" class="btn btn-teal btn-compact">Pasang</button>
+          <button id="btnDismissInstallBanner" type="button" class="btn-icon-close" aria-label="Tutup banner pasang di layar utama" title="Tutup">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
             </svg>
-          </div>
-          <div class="utility-copy">
-            <strong>Pasang di Layar Utama iPhone / iPad</strong>
-            <p class="small-text">Ketuk tombol <strong>Bagikan</strong> di Safari, lalu pilih <strong>Tambahkan ke Layar Utama</strong>.</p>
-          </div>
-          <button id="btnDismissIosHint" type="button" class="btn btn-ghost">Tutup</button>
+          </button>
         </div>
       </div>
 
-      <!-- FORMULIR PRESENSI 3 LANGKAH BENTO -->
+      <div id="iosInstallHint" class="bento-card install-banner hidden">
+        <div class="install-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 16V4"/>
+            <polyline points="8 8 12 4 16 8"/>
+            <rect x="4" y="12" width="16" height="8" rx="3"/>
+          </svg>
+        </div>
+        <div class="install-copy">
+          <strong>Pasang di Layar Utama</strong>
+          <span>Ketuk <strong>Bagikan</strong> di Safari, pilih <strong>Tambahkan ke Layar Utama</strong>.</span>
+        </div>
+        <button id="btnDismissIosHint" type="button" class="btn-icon-close" aria-label="Tutup panduan instalasi iPhone atau iPad" title="Tutup">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- FORMULIR PRESENSI: LANGKAH 1 PENUH, LANGKAH 2 & 3 BERSEBELAHAN -->
       <form id="presensiForm" class="steps-bento" novalidate>
-        <!-- LANGKAH 1: ISI NIP -->
-        <article id="stepCardNip" class="bento-card step-card">
-          <div class="step-head">
+        <!-- LANGKAH 1: ISI NIP (SELEBAR LAYAR) -->
+        <article id="stepCardNip" class="bento-card step-card step-card-wide">
+          <div class="step-head-inline">
             <div class="step-title-group">
               <span class="step-badge" aria-hidden="true">
                 <span class="step-num">1</span>
@@ -149,7 +143,7 @@
                   <path d="M14 10h4M14 14h3"/>
                 </svg>
               </span>
-              <div>
+              <div class="step-label-wrap">
                 <h2>Isi NIP</h2>
                 <span id="stepStateNip" class="step-state">Belum lengkap</span>
               </div>
@@ -157,7 +151,7 @@
           </div>
 
           <div class="form-group">
-            <label for="nipInput">NIP Pegawai (18 Digit)</label>
+            <label for="nipInput" class="sr-only">NIP Pegawai (18 Digit)</label>
             <input
               id="nipInput"
               name="nip"
@@ -168,31 +162,29 @@
               placeholder="Masukkan 18 digit NIP tanpa spasi"
               required
             >
-            <p class="field-hint">Satu perangkat hanya dapat terikat dengan satu NIP pegawai aktif.</p>
           </div>
         </article>
 
-        <!-- LANGKAH 2: CEK LOKASI -->
-        <article id="stepCardGps" class="bento-card step-card">
-          <div class="step-head">
-            <div class="step-title-group">
-              <span class="step-badge" aria-hidden="true">
-                <span class="step-num">2</span>
-                <svg class="step-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="20 6 9 17 4 12"/>
-                </svg>
-              </span>
-              <span class="step-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 21s-7-5.686-7-11a7 7 0 1 1 14 0c0 5.314-7 11-7 11z"/>
-                  <circle cx="12" cy="10" r="2.6"/>
-                </svg>
-              </span>
-              <div>
-                <h2>Cek Lokasi</h2>
-                <span id="stepStateGps" class="step-state">Periksa GPS</span>
-              </div>
-            </div>
+        <!-- LANGKAH 2: CEK LOKASI (KOLOM KIRI) -->
+        <article id="stepCardGps" class="bento-card step-card step-card-half">
+          <div class="step-half-top">
+            <span class="step-badge" aria-hidden="true">
+              <span class="step-num">2</span>
+              <svg class="step-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </span>
+            <span class="step-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 21s-7-5.686-7-11a7 7 0 1 1 14 0c0 5.314-7 11-7 11z"/>
+                <circle cx="12" cy="10" r="2.6"/>
+              </svg>
+            </span>
+          </div>
+
+          <div class="step-label-wrap">
+            <h2>Cek Lokasi</h2>
+            <span id="stepStateGps" class="step-state">Belum dicek</span>
           </div>
 
           <div id="gpsBox" class="status-box">
@@ -201,69 +193,84 @@
               <strong id="gpsStatusText">Belum diambil</strong>
             </div>
             <div class="status-row">
-              <span>Jarak ke Halaman Apel</span>
+              <span>Jarak</span>
               <strong id="gpsDistanceText">-</strong>
             </div>
             <div class="status-row">
-              <span>Akurasi GPS</span>
+              <span>Akurasi</span>
               <strong id="gpsAccuracyText">-</strong>
             </div>
           </div>
 
-          <button id="btnCheckGps" type="button" class="btn btn-outline btn-block step-action-btn">
-            Ambil &amp; Cek GPS
+          <button id="btnCheckGps" type="button" class="btn btn-outline btn-block btn-half step-action-btn">
+            Cek GPS
           </button>
         </article>
 
-        <!-- LANGKAH 3: SWAFOTO -->
-        <article id="stepCardPhoto" class="bento-card step-card step-card-wide">
-          <div class="step-head">
-            <div class="step-title-group">
-              <span class="step-badge" aria-hidden="true">
-                <span class="step-num">3</span>
-                <svg class="step-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="20 6 9 17 4 12"/>
-                </svg>
-              </span>
-              <span class="step-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>
-                  <circle cx="12" cy="12.5" r="3.5"/>
-                </svg>
-              </span>
-              <div>
-                <h2>Swafoto</h2>
-                <span id="stepStatePhoto" class="step-state">Belum diambil</span>
-              </div>
-            </div>
-            <div class="btn-group">
-              <button id="btnOpenCamera" type="button" class="btn btn-outline">Buka Kamera</button>
-              <button id="btnCloseCamera" type="button" class="btn btn-ghost hidden">Tutup</button>
-            </div>
+        <!-- LANGKAH 3: SWAFOTO (KOLOM KANAN) -->
+        <article id="stepCardPhoto" class="bento-card step-card step-card-half">
+          <div class="step-half-top">
+            <span class="step-badge" aria-hidden="true">
+              <span class="step-num">3</span>
+              <svg class="step-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </span>
+            <span class="step-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>
+                <circle cx="12" cy="12.5" r="3.5"/>
+              </svg>
+            </span>
           </div>
 
-          <p class="field-hint">Swafoto wajib diambil langsung melalui kamera depan dengan pencahayaan cukup. Unggah berkas dari galeri tidak diizinkan.</p>
+          <div class="step-label-wrap">
+            <h2>Swafoto</h2>
+            <span id="stepStatePhoto" class="step-state">Belum foto</span>
+          </div>
+
+          <p class="photo-tip">Kamera depan langsung, tanpa galeri.</p>
 
           <div id="cameraStage" class="camera-stage hidden">
             <video id="cameraVideo" autoplay playsinline muted></video>
             <div class="camera-actions">
               <button id="btnCapturePhoto" type="button" class="btn btn-teal">Ambil Swafoto</button>
+              <button id="btnCloseCamera" type="button" class="btn btn-ghost hidden">Tutup</button>
             </div>
           </div>
 
           <div id="photoPreviewWrap" class="photo-preview hidden">
             <img id="photoPreviewImg" alt="Pratinjau swafoto presensi">
             <div class="preview-meta">
-              <span id="photoSizeText" class="small-text">Ukuran: -</span>
-              <button id="btnRetakePhoto" type="button" class="btn btn-outline">Ambil Ulang</button>
+              <span id="photoSizeText" class="preview-size">Ukuran: -</span>
+              <button id="btnRetakePhoto" type="button" class="btn btn-outline btn-block btn-half">Ambil Ulang</button>
             </div>
           </div>
+
+          <button id="btnOpenCamera" type="button" class="btn btn-outline btn-block btn-half step-action-btn">
+            Buka Kamera
+          </button>
+
           <canvas id="compressCanvas" class="hidden"></canvas>
         </article>
 
+        <!-- SATU BARIS TIPIS INFO GPS DAN PERANGKAT TERDAFTAR -->
+        <div class="bento-card info-strip span-full">
+          <svg class="info-strip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>
+            <circle cx="12" cy="12" r="7"/>
+          </svg>
+          <span class="info-strip-text">
+            <span id="gpsInfoSummary">GPS aktif</span>
+            <span class="info-sep" aria-hidden="true">•</span>
+            <span>Perangkat: <code id="deviceIdPreview">memuat...</code></span>
+          </span>
+        </div>
+
         <div id="formFeedback" class="alert span-full hidden" role="alert"></div>
 
-        <!-- BUKTI PRESENSI DENGAN ANIMASI CENTANG SETELAH RESPON SUKSES SERVER -->
+        <!-- BUKTI PRESENSI DENGAN ANIMASI CENTANG SETELAH SERVER SUKSES -->
         <div id="receiptCard" class="bento-card card-success span-full hidden">
           <div class="receipt-hero">
             <div class="receipt-check-wrap" aria-hidden="true">
@@ -274,7 +281,7 @@
             </div>
             <div>
               <h2>Bukti Presensi Tercatat</h2>
-              <p class="small-text">Presensi Anda telah berhasil disimpan pada server RSUD dr. R. Soetijono Blora.</p>
+              <p class="small-text">Presensi Anda berhasil disimpan di server RSUD dr. R. Soetijono Blora.</p>
             </div>
           </div>
           <div id="receiptContent" class="receipt-grid"></div>
@@ -292,13 +299,22 @@
       </form>
 
       <div class="bento-card card-note">
-        <h3>Catatan Kunci Perangkat</h3>
-        <p class="small-text">Identitas perangkat disimpan pada penyimpanan peramban ponsel Anda. Menghapus data situs peramban, mengganti ponsel, atau memakai mode penyamaran akan menghasilkan ID perangkat baru sehingga memerlukan reset oleh admin melalui Google Sheets atau Dasbor Admin.</p>
+        <p class="small-text"><strong>Catatan perangkat:</strong> Jangan hapus data situs peramban atau memakai mode penyamaran agar identitas perangkat tetap terhubung dengan NIP Anda.</p>
       </div>
     </section>
 
-    <!-- TAB ADMIN -->
+    <!-- TAMPILAN DASBOR ADMIN -->
     <section id="viewAdmin" class="view-section hidden">
+      <div class="admin-back-row">
+        <button id="tabBtnPresensi" type="button" class="btn btn-outline">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="19" y1="12" x2="5" y2="12"/>
+            <polyline points="12 19 5 12 12 5"/>
+          </svg>
+          <span>Kembali ke Presensi</span>
+        </button>
+      </div>
+
       <div id="adminLoginCard" class="bento-card admin-login-card">
         <h2>Masuk Dasbor Admin</h2>
         <p class="small-text">PIN admin diverifikasi langsung pada server Google Apps Script dan tidak disimpan pada perangkat.</p>
@@ -439,7 +455,7 @@
     </section>
 
     <footer class="app-footer">
-      <p>Layanan Presensi Apel Internal RSUD dr. R. Soetijono Blora • Waktu Server Asia/Jakarta</p>
+      <p>Presensi Apel Internal RSUD dr. R. Soetijono Blora • WIB</p>
     </footer>
   </main>
 

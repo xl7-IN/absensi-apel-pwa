@@ -10,6 +10,7 @@ const DEVICE_STORAGE_KEY = 'rsud_blora_apel_device_id';
 const IDB_NAME = 'rsud_blora_apel_db';
 const IDB_STORE = 'meta';
 const IOS_HINT_DISMISS_KEY = 'rsud_blora_ios_hint_dismissed';
+const INSTALL_HINT_DISMISS_KEY = 'rsud_blora_install_banner_dismissed';
 
 const state = {
   deviceId: '',
@@ -63,7 +64,7 @@ document.addEventListener('visibilitychange', () => {
 function bindElements() {
   const ids = [
     'appContainer', 'instansiTitle', 'greetingText', 'networkBadge', 'serverClock',
-    'installBanner', 'btnInstallApp', 'iosInstallHint', 'btnDismissIosHint',
+    'installBanner', 'btnInstallApp', 'btnDismissInstallBanner', 'iosInstallHint', 'btnDismissIosHint',
     'configWarningBanner', 'announcementBanner',
     'tabBtnPresensi', 'tabBtnAdmin', 'viewPresensi', 'viewAdmin',
     'btnRefreshInfo', 'sessionDate', 'sessionName', 'sessionStatusBadge', 'sessionCountdown',
@@ -114,6 +115,14 @@ function bindEvents() {
   el.btnExportBelumCsv.addEventListener('click', exportBelumHadirCsv);
 
   el.btnInstallApp.addEventListener('click', triggerInstallPrompt);
+  if (el.btnDismissInstallBanner) {
+    el.btnDismissInstallBanner.addEventListener('click', () => {
+      try {
+        sessionStorage.setItem(INSTALL_HINT_DISMISS_KEY, '1');
+      } catch (e) {}
+      el.installBanner.classList.add('hidden');
+    });
+  }
   el.btnDismissIosHint.addEventListener('click', () => {
     try {
       localStorage.setItem(IOS_HINT_DISMISS_KEY, '1');
@@ -142,7 +151,13 @@ function initInstallPrompts() {
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
     state.deferredInstallPrompt = event;
-    el.installBanner.classList.remove('hidden');
+    let installDismissed = false;
+    try {
+      installDismissed = sessionStorage.getItem(INSTALL_HINT_DISMISS_KEY) === '1';
+    } catch (e) {}
+    if (!installDismissed) {
+      el.installBanner.classList.remove('hidden');
+    }
   });
 
   window.addEventListener('appinstalled', () => {
@@ -176,10 +191,6 @@ async function triggerInstallPrompt() {
 function switchTab(tab) {
   if (tab === 'presensi') {
     document.body.classList.remove('view-admin-active');
-    el.tabBtnPresensi.classList.add('active');
-    el.tabBtnPresensi.setAttribute('aria-selected', 'true');
-    el.tabBtnAdmin.classList.remove('active');
-    el.tabBtnAdmin.setAttribute('aria-selected', 'false');
     el.viewPresensi.classList.remove('hidden');
     el.viewAdmin.classList.add('hidden');
     el.appContainer.classList.remove('wide');
@@ -187,10 +198,6 @@ function switchTab(tab) {
   } else {
     stopCamera();
     document.body.classList.add('view-admin-active');
-    el.tabBtnAdmin.classList.add('active');
-    el.tabBtnAdmin.setAttribute('aria-selected', 'true');
-    el.tabBtnPresensi.classList.remove('active');
-    el.tabBtnPresensi.setAttribute('aria-selected', 'false');
     el.viewAdmin.classList.remove('hidden');
     el.viewPresensi.classList.add('hidden');
     el.appContainer.classList.add('wide');
@@ -355,12 +362,13 @@ async function loadPublicInfo() {
   if (!isApiConfigured()) {
     showBanner(el.configWarningBanner, 'URL Web App Google Apps Script belum dimasukkan pada konstanta API_URL di berkas app.js.');
     el.sessionName.textContent = 'Belum Terhubung';
-    el.sessionStatusBadge.textContent = 'Menunggu Konfigurasi';
+    el.sessionStatusBadge.textContent = 'Menunggu';
     el.sessionStatusBadge.className = 'badge badge-danger';
     updateStepAndSubmitUI();
     return;
   }
 
+  el.btnRefreshInfo.classList.add('is-spinning');
   try {
     const data = await apiPost({ action: 'get_public_info' });
     state.publicInfo = data;
@@ -389,11 +397,13 @@ async function loadPublicInfo() {
     renderSessionStatus();
   } catch (err) {
     el.sessionName.textContent = 'Gagal Memuat';
-    el.sessionStatusBadge.textContent = 'Luring / Gangguan';
+    el.sessionStatusBadge.textContent = 'Gangguan';
     el.sessionStatusBadge.className = 'badge badge-danger';
     el.sessionCountdown.textContent = '-';
     showFeedback(el.formFeedback, err.message, 'error');
     updateStepAndSubmitUI();
+  } finally {
+    el.btnRefreshInfo.classList.remove('is-spinning');
   }
 }
 
@@ -461,20 +471,20 @@ function renderSessionStatus() {
       el.sessionStatusBadge.className = 'badge badge-danger';
       el.sessionCountdown.textContent = '00m 00d';
     } else if (s.sisaTepatWaktuDetik > 0) {
-      el.sessionStatusBadge.textContent = 'Dibuka - Tepat Waktu';
+      el.sessionStatusBadge.textContent = 'Tepat Waktu';
       el.sessionStatusBadge.className = 'badge badge-ok';
-      el.sessionCountdown.textContent = `${formatDuration(s.sisaDetik)} (sisa tepat waktu ${formatDuration(s.sisaTepatWaktuDetik)})`;
+      el.sessionCountdown.textContent = formatDuration(s.sisaDetik);
     } else {
-      el.sessionStatusBadge.textContent = 'Dibuka - Terlambat';
+      el.sessionStatusBadge.textContent = 'Terlambat';
       el.sessionStatusBadge.className = 'badge badge-warn';
       el.sessionCountdown.textContent = formatDuration(s.sisaDetik);
     }
   } else if (info.sesiBerikutnya) {
     const b = info.sesiBerikutnya;
-    el.sessionName.textContent = `${b.nama} (buka ${b.mulai})`;
+    el.sessionName.textContent = `${b.nama} (${b.mulai})`;
     el.sessionStatusBadge.textContent = 'Belum Dibuka';
     el.sessionStatusBadge.className = 'badge badge-neutral';
-    el.sessionCountdown.textContent = `Mulai ${formatDuration(b.mulaiDalamDetik)}`;
+    el.sessionCountdown.textContent = formatDuration(b.mulaiDalamDetik);
   } else {
     el.sessionName.textContent = info.hariIniAktif ? 'Berakhir' : 'Bukan Hari Apel';
     el.sessionStatusBadge.textContent = 'Ditutup';
@@ -517,18 +527,16 @@ function updateStepAndSubmitUI() {
   const photoValid = Boolean(state.photoDataUrl);
 
   el.stepCardNip.classList.toggle('is-valid', nipValid);
-  el.stepStateNip.textContent = nipValid ? 'Valid - 18 digit lengkap' : 'Belum lengkap';
+  el.stepStateNip.textContent = nipValid ? 'Valid - 18 digit' : 'Belum lengkap';
 
   el.stepCardGps.classList.toggle('is-valid', gpsValid);
-  el.stepStateGps.textContent = gpsValid ? 'Valid - Dalam radius apel' : 'Periksa GPS';
+  el.stepStateGps.textContent = gpsValid ? 'Valid' : 'Belum dicek';
   if (el.gpsInfoSummary) {
-    el.gpsInfoSummary.textContent = gpsValid
-      ? 'Sinyal GPS aktif dan posisi Anda tervalidasi di dalam radius halaman apel.'
-      : 'Aktifkan lokasi akurasi tinggi dan berada di area terbuka halaman apel sebelum memeriksa lokasi.';
+    el.gpsInfoSummary.textContent = gpsValid ? 'GPS valid' : 'GPS aktif';
   }
 
   el.stepCardPhoto.classList.toggle('is-valid', photoValid);
-  el.stepStatePhoto.textContent = photoValid ? 'Valid - Swafoto siap dikirim' : 'Belum diambil';
+  el.stepStatePhoto.textContent = photoValid ? 'Valid' : 'Belum foto';
 
   const sesiDibuka = Boolean(
     state.publicInfo &&
@@ -560,15 +568,15 @@ function updateStepAndSubmitUI() {
   } else if (!isApiConfigured()) {
     el.submitHintText.textContent = 'URL Web App Apps Script belum dikonfigurasi.';
   } else if (!navigator.onLine) {
-    el.submitHintText.textContent = 'Perangkat sedang luring. Sambungkan internet untuk mengirim.';
+    el.submitHintText.textContent = 'Perangkat luring. Sambungkan internet dahulu.';
   } else if (!state.publicInfo) {
     el.submitHintText.textContent = 'Menunggu status sesi apel dari server.';
   } else if (!sesiDibuka) {
     el.submitHintText.textContent = 'Sesi apel sedang ditutup.';
   } else if (missing.length > 0) {
-    el.submitHintText.textContent = 'Lengkapi langkah: ' + missing.join(', ');
+    el.submitHintText.textContent = 'Lengkapi: ' + missing.join(', ');
   } else {
-    el.submitHintText.textContent = 'Semua langkah valid. Presensi siap dikirim.';
+    el.submitHintText.textContent = 'Semua langkah valid. Siap dikirim.';
     el.submitHintText.classList.add('is-ready');
   }
 }
@@ -578,7 +586,7 @@ function updateStepAndSubmitUI() {
 async function fetchAndVerifyGps() {
   if (!navigator.geolocation) {
     state.gpsVerified = false;
-    el.gpsStatusText.textContent = 'GPS tidak didukung peramban';
+    el.gpsStatusText.textContent = 'Tidak didukung';
     showFeedback(el.formFeedback, 'Perangkat atau peramban ini tidak mendukung Geolocation GPS.', 'error');
     updateStepAndSubmitUI();
     return;
@@ -588,7 +596,7 @@ async function fetchAndVerifyGps() {
   updateStepAndSubmitUI();
 
   el.btnCheckGps.disabled = true;
-  el.gpsStatusText.textContent = 'Mencari sinyal GPS akurat...';
+  el.gpsStatusText.textContent = 'Mencari GPS...';
   el.gpsDistanceText.textContent = '-';
   el.gpsAccuracyText.textContent = '-';
   hideFeedback(el.formFeedback);
@@ -611,19 +619,19 @@ async function fetchAndVerifyGps() {
         });
         state.gpsCheck = res;
         state.gpsVerified = Boolean(res.dalamRadius && res.akurasiValid);
-        el.gpsDistanceText.textContent = `${res.jarakMeter} m (batas ${res.radiusMeter} m)`;
-        el.gpsAccuracyText.textContent = `${res.akurasiMeter} m (batas ${res.maxAkurasiGpsMeter} m)`;
+        el.gpsDistanceText.textContent = `${res.jarakMeter} m (maks ${res.radiusMeter} m)`;
+        el.gpsAccuracyText.textContent = `${res.akurasiMeter} m (maks ${res.maxAkurasiGpsMeter} m)`;
 
         if (res.dalamRadius && res.akurasiValid) {
-          el.gpsStatusText.textContent = 'Valid - Dalam Radius';
+          el.gpsStatusText.textContent = 'Dalam radius';
           showFeedback(el.formFeedback, res.pesan, 'ok');
         } else {
-          el.gpsStatusText.textContent = 'Perlu Penyesuaian';
+          el.gpsStatusText.textContent = 'Perlu cek ulang';
           showFeedback(el.formFeedback, res.pesan, 'warn');
         }
       } catch (err) {
         state.gpsVerified = false;
-        el.gpsStatusText.textContent = 'Koordinat diambil (cek server gagal)';
+        el.gpsStatusText.textContent = 'Cek server gagal';
         showFeedback(el.formFeedback, err.message, 'error');
       } finally {
         el.btnCheckGps.disabled = false;
@@ -641,7 +649,7 @@ async function fetchAndVerifyGps() {
       } else if (geoErr.code === geoErr.POSITION_UNAVAILABLE) {
         msg = 'Sinyal lokasi tidak tersedia. Pastikan fitur GPS ponsel telah diaktifkan.';
       } else if (geoErr.code === geoErr.TIMEOUT) {
-        msg = 'Waktu pencarian GPS habis. Pindah ke area terbuka lalu tekan Ambil & Cek GPS kembali.';
+        msg = 'Waktu pencarian GPS habis. Pindah ke area terbuka lalu tekan Cek GPS kembali.';
       }
       el.gpsStatusText.textContent = 'Gagal';
       showFeedback(el.formFeedback, msg, 'error');
@@ -763,7 +771,7 @@ function captureAndCompressPhoto() {
 
   stopCamera();
   el.photoPreviewImg.src = dataUrl;
-  el.photoSizeText.textContent = `Ukuran terkompresi: ${Math.round(byteLen / 1024)} KB (${canvas.width}x${canvas.height} px)`;
+  el.photoSizeText.textContent = `${Math.round(byteLen / 1024)} KB • ${canvas.width}x${canvas.height}`;
   el.photoPreviewWrap.classList.remove('hidden');
   updateStepAndSubmitUI();
 }
@@ -835,7 +843,7 @@ async function handleSubmitPresensi(event) {
   }
 
   if (!state.gps) {
-    showFeedback(el.formFeedback, 'Silakan tekan tombol Ambil & Cek GPS terlebih dahulu sebelum mengirim presensi.', 'error');
+    showFeedback(el.formFeedback, 'Silakan tekan tombol Cek GPS terlebih dahulu sebelum mengirim presensi.', 'error');
     return;
   }
 
