@@ -2,7 +2,7 @@
  * Service Worker Absensi Apel PWA
  * Ubah CACHE_VERSION setiap kali memperbarui berkas antarmuka agar cache diperbarui.
  */
-const CACHE_VERSION = 'absensi-apel-v1.2.0';
+const CACHE_VERSION = 'absensi-apel-v1.3.0';
 const CORE_CACHE_FILES = [
   './',
   './index.html',
