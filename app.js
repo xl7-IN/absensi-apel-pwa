@@ -19,10 +19,12 @@ const state = {
   clockTimer: null,
   gps: null,
   gpsCheck: null,
+  gpsVerified: false,
   cameraStream: null,
   photoDataUrl: '',
   photoSizeBytes: 0,
   deferredInstallPrompt: null,
+  isSubmitting: false,
   adminPin: '',
   adminData: null
 };
@@ -34,10 +36,12 @@ document.addEventListener('DOMContentLoaded', () => {
   bindEvents();
   registerServiceWorker();
   updateNetworkBadge();
+  updateGreeting();
   initInstallPrompts();
   initDeviceIdentity().then(() => {
     el.deviceIdPreview.textContent = state.deviceId.slice(0, 8) + '...';
   });
+  updateStepAndSubmitUI();
   loadPublicInfo();
   startClockLoop();
 });
@@ -58,16 +62,19 @@ document.addEventListener('visibilitychange', () => {
 
 function bindElements() {
   const ids = [
-    'appContainer', 'instansiTitle', 'networkBadge', 'serverClock',
+    'appContainer', 'instansiTitle', 'greetingText', 'networkBadge', 'serverClock',
     'installBanner', 'btnInstallApp', 'iosInstallHint', 'btnDismissIosHint',
     'configWarningBanner', 'announcementBanner',
     'tabBtnPresensi', 'tabBtnAdmin', 'viewPresensi', 'viewAdmin',
     'btnRefreshInfo', 'sessionDate', 'sessionName', 'sessionStatusBadge', 'sessionCountdown',
+    'stepCardNip', 'stepCardGps', 'stepCardPhoto',
+    'stepStateNip', 'stepStateGps', 'stepStatePhoto', 'gpsInfoSummary',
     'presensiForm', 'nipInput', 'deviceIdPreview',
     'btnCheckGps', 'gpsStatusText', 'gpsDistanceText', 'gpsAccuracyText',
     'btnOpenCamera', 'btnCloseCamera', 'cameraStage', 'cameraVideo', 'btnCapturePhoto',
     'photoPreviewWrap', 'photoPreviewImg', 'photoSizeText', 'btnRetakePhoto', 'compressCanvas',
-    'formFeedback', 'btnSubmitPresensi', 'receiptCard', 'receiptContent',
+    'formFeedback', 'btnSubmitPresensi', 'submitHintText',
+    'receiptCard', 'receiptCheckSvg', 'receiptContent',
     'adminLoginCard', 'adminLoginForm', 'adminPinInput', 'btnAdminLogin', 'adminLoginFeedback',
     'adminPanel', 'btnExportPresensiCsv', 'btnExportBelumCsv', 'btnAdminLogout',
     'filterTanggal', 'filterUnit', 'filterSesi', 'filterStatus', 'btnApplyFilter',
@@ -86,6 +93,7 @@ function bindEvents() {
 
   el.nipInput.addEventListener('input', () => {
     el.nipInput.value = el.nipInput.value.replace(/\D+/g, '').slice(0, 18);
+    updateStepAndSubmitUI();
   });
 
   el.btnCheckGps.addEventListener('click', fetchAndVerifyGps);
@@ -167,6 +175,7 @@ async function triggerInstallPrompt() {
 
 function switchTab(tab) {
   if (tab === 'presensi') {
+    document.body.classList.remove('view-admin-active');
     el.tabBtnPresensi.classList.add('active');
     el.tabBtnPresensi.setAttribute('aria-selected', 'true');
     el.tabBtnAdmin.classList.remove('active');
@@ -174,8 +183,10 @@ function switchTab(tab) {
     el.viewPresensi.classList.remove('hidden');
     el.viewAdmin.classList.add('hidden');
     el.appContainer.classList.remove('wide');
+    updateStepAndSubmitUI();
   } else {
     stopCamera();
+    document.body.classList.add('view-admin-active');
     el.tabBtnAdmin.classList.add('active');
     el.tabBtnAdmin.setAttribute('aria-selected', 'true');
     el.tabBtnPresensi.classList.remove('active');
@@ -193,6 +204,9 @@ function updateNetworkBadge() {
   } else {
     el.networkBadge.textContent = 'Luring';
     el.networkBadge.className = 'pill pill-offline';
+  }
+  if (el.btnSubmitPresensi) {
+    updateStepAndSubmitUI();
   }
 }
 
@@ -335,7 +349,7 @@ function buildDeviceInfo() {
   return `${os} ${browser} (${screen.width}x${screen.height})`;
 }
 
-/* ==================== INFORMASI SESI & JAM WIB ==================== */
+/* ==================== INFORMASI SESI, SAPAAN & JAM WIB ==================== */
 
 async function loadPublicInfo() {
   if (!isApiConfigured()) {
@@ -343,6 +357,7 @@ async function loadPublicInfo() {
     el.sessionName.textContent = 'Belum Terhubung';
     el.sessionStatusBadge.textContent = 'Menunggu Konfigurasi';
     el.sessionStatusBadge.className = 'badge badge-danger';
+    updateStepAndSubmitUI();
     return;
   }
 
@@ -370,6 +385,7 @@ async function loadPublicInfo() {
       el.filterTanggal.value = data.tanggalServer;
     }
 
+    updateGreeting();
     renderSessionStatus();
   } catch (err) {
     el.sessionName.textContent = 'Gagal Memuat';
@@ -377,11 +393,34 @@ async function loadPublicInfo() {
     el.sessionStatusBadge.className = 'badge badge-danger';
     el.sessionCountdown.textContent = '-';
     showFeedback(el.formFeedback, err.message, 'error');
+    updateStepAndSubmitUI();
   }
 }
 
 function getSyncedNow() {
   return new Date(Date.now() + state.serverOffsetMs);
+}
+
+function getTimeGreeting(dateObj) {
+  let hour = dateObj.getHours();
+  try {
+    const hStr = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Jakarta',
+      hour: '2-digit',
+      hour12: false
+    }).format(dateObj);
+    hour = parseInt(hStr, 10);
+  } catch (e) {}
+
+  if (hour >= 4 && hour < 11) return 'Selamat pagi';
+  if (hour >= 11 && hour < 15) return 'Selamat siang';
+  if (hour >= 15 && hour < 18) return 'Selamat sore';
+  return 'Selamat malam';
+}
+
+function updateGreeting() {
+  if (!el.greetingText) return;
+  el.greetingText.textContent = getTimeGreeting(getSyncedNow());
 }
 
 function formatWibClock(dateObj) {
@@ -409,7 +448,10 @@ function formatDuration(totalSec) {
 
 function renderSessionStatus() {
   const info = state.publicInfo;
-  if (!info) return;
+  if (!info) {
+    updateStepAndSubmitUI();
+    return;
+  }
 
   if (info.sesiAktif) {
     const s = info.sesiAktif;
@@ -439,6 +481,8 @@ function renderSessionStatus() {
     el.sessionStatusBadge.className = 'badge badge-danger';
     el.sessionCountdown.textContent = '-';
   }
+
+  updateStepAndSubmitUI();
 }
 
 function startClockLoop() {
@@ -446,6 +490,7 @@ function startClockLoop() {
   state.clockTimer = setInterval(() => {
     const now = getSyncedNow();
     el.serverClock.textContent = formatWibClock(now);
+    updateGreeting();
     const info = state.publicInfo;
     if (info && info.sesiAktif) {
       info.sesiAktif.sisaDetik = Math.max(0, info.sesiAktif.sisaDetik - 1);
@@ -462,14 +507,85 @@ function startClockLoop() {
   }, 1000);
 }
 
+/* ==================== VALIDASI VISUAL LANGKAH & TOMBOL KIRIM ==================== */
+
+function updateStepAndSubmitUI() {
+  if (!el.btnSubmitPresensi) return;
+
+  const nipValid = el.nipInput.value.replace(/\D+/g, '').trim().length === 18;
+  const gpsValid = Boolean(state.gps && state.gpsVerified);
+  const photoValid = Boolean(state.photoDataUrl);
+
+  el.stepCardNip.classList.toggle('is-valid', nipValid);
+  el.stepStateNip.textContent = nipValid ? 'Valid - 18 digit lengkap' : 'Belum lengkap';
+
+  el.stepCardGps.classList.toggle('is-valid', gpsValid);
+  el.stepStateGps.textContent = gpsValid ? 'Valid - Dalam radius apel' : 'Periksa GPS';
+  if (el.gpsInfoSummary) {
+    el.gpsInfoSummary.textContent = gpsValid
+      ? 'Sinyal GPS aktif dan posisi Anda tervalidasi di dalam radius halaman apel.'
+      : 'Aktifkan lokasi akurasi tinggi dan berada di area terbuka halaman apel sebelum memeriksa lokasi.';
+  }
+
+  el.stepCardPhoto.classList.toggle('is-valid', photoValid);
+  el.stepStatePhoto.textContent = photoValid ? 'Valid - Swafoto siap dikirim' : 'Belum diambil';
+
+  const sesiDibuka = Boolean(
+    state.publicInfo &&
+    state.publicInfo.sesiAktif &&
+    state.publicInfo.sesiAktif.sisaDetik > 0
+  );
+
+  const missing = [];
+  if (!nipValid) missing.push('Isi NIP');
+  if (!gpsValid) missing.push('Cek Lokasi');
+  if (!photoValid) missing.push('Swafoto');
+
+  const canSubmit =
+    isApiConfigured() &&
+    navigator.onLine &&
+    sesiDibuka &&
+    nipValid &&
+    gpsValid &&
+    photoValid &&
+    !state.isSubmitting;
+
+  el.btnSubmitPresensi.disabled = !canSubmit;
+
+  if (!el.submitHintText) return;
+  el.submitHintText.classList.remove('is-ready');
+
+  if (state.isSubmitting) {
+    el.submitHintText.textContent = 'Sedang mengirim presensi ke server...';
+  } else if (!isApiConfigured()) {
+    el.submitHintText.textContent = 'URL Web App Apps Script belum dikonfigurasi.';
+  } else if (!navigator.onLine) {
+    el.submitHintText.textContent = 'Perangkat sedang luring. Sambungkan internet untuk mengirim.';
+  } else if (!state.publicInfo) {
+    el.submitHintText.textContent = 'Menunggu status sesi apel dari server.';
+  } else if (!sesiDibuka) {
+    el.submitHintText.textContent = 'Sesi apel sedang ditutup.';
+  } else if (missing.length > 0) {
+    el.submitHintText.textContent = 'Lengkapi langkah: ' + missing.join(', ');
+  } else {
+    el.submitHintText.textContent = 'Semua langkah valid. Presensi siap dikirim.';
+    el.submitHintText.classList.add('is-ready');
+  }
+}
+
 /* ==================== GPS & CEK RADIUS SERVER ==================== */
 
 async function fetchAndVerifyGps() {
   if (!navigator.geolocation) {
+    state.gpsVerified = false;
     el.gpsStatusText.textContent = 'GPS tidak didukung peramban';
     showFeedback(el.formFeedback, 'Perangkat atau peramban ini tidak mendukung Geolocation GPS.', 'error');
+    updateStepAndSubmitUI();
     return;
   }
+
+  state.gpsVerified = false;
+  updateStepAndSubmitUI();
 
   el.btnCheckGps.disabled = true;
   el.gpsStatusText.textContent = 'Mencari sinyal GPS akurat...';
@@ -494,6 +610,7 @@ async function fetchAndVerifyGps() {
           accuracy: state.gps.accuracy
         });
         state.gpsCheck = res;
+        state.gpsVerified = Boolean(res.dalamRadius && res.akurasiValid);
         el.gpsDistanceText.textContent = `${res.jarakMeter} m (batas ${res.radiusMeter} m)`;
         el.gpsAccuracyText.textContent = `${res.akurasiMeter} m (batas ${res.maxAkurasiGpsMeter} m)`;
 
@@ -505,16 +622,19 @@ async function fetchAndVerifyGps() {
           showFeedback(el.formFeedback, res.pesan, 'warn');
         }
       } catch (err) {
+        state.gpsVerified = false;
         el.gpsStatusText.textContent = 'Koordinat diambil (cek server gagal)';
         showFeedback(el.formFeedback, err.message, 'error');
       } finally {
         el.btnCheckGps.disabled = false;
+        updateStepAndSubmitUI();
       }
     },
     (geoErr) => {
       el.btnCheckGps.disabled = false;
       state.gps = null;
       state.gpsCheck = null;
+      state.gpsVerified = false;
       let msg = 'Gagal mendapatkan lokasi GPS.';
       if (geoErr.code === geoErr.PERMISSION_DENIED) {
         msg = 'Izin lokasi ditolak. Aktifkan izin lokasi pada pengaturan peramban untuk situs ini.';
@@ -525,6 +645,7 @@ async function fetchAndVerifyGps() {
       }
       el.gpsStatusText.textContent = 'Gagal';
       showFeedback(el.formFeedback, msg, 'error');
+      updateStepAndSubmitUI();
     },
     {
       enableHighAccuracy: true,
@@ -586,6 +707,7 @@ function clearPhoto() {
   state.photoSizeBytes = 0;
   el.photoPreviewImg.src = '';
   el.photoPreviewWrap.classList.add('hidden');
+  updateStepAndSubmitUI();
 }
 
 function captureAndCompressPhoto() {
@@ -614,7 +736,6 @@ function captureAndCompressPhoto() {
     canvas.width = targetWidth;
     canvas.height = targetHeight;
 
-    // Gambar bingkai kamera terbalik horizontal agar natural tanpa membalik teks watermark
     ctx.save();
     ctx.translate(targetWidth, 0);
     ctx.scale(-1, 1);
@@ -644,6 +765,7 @@ function captureAndCompressPhoto() {
   el.photoPreviewImg.src = dataUrl;
   el.photoSizeText.textContent = `Ukuran terkompresi: ${Math.round(byteLen / 1024)} KB (${canvas.width}x${canvas.height} px)`;
   el.photoPreviewWrap.classList.remove('hidden');
+  updateStepAndSubmitUI();
 }
 
 function drawWatermark(ctx, width, height, instansi) {
@@ -696,6 +818,9 @@ async function handleSubmitPresensi(event) {
   event.preventDefault();
   hideFeedback(el.formFeedback);
   el.receiptCard.classList.add('hidden');
+  if (el.receiptCheckSvg) {
+    el.receiptCheckSvg.classList.remove('is-animated');
+  }
 
   if (!navigator.onLine) {
     showFeedback(el.formFeedback, 'Tidak ada koneksi internet. Presensi tidak disimpan secara luring. Silakan sambungkan ke jaringan lalu kirim ulang.', 'error');
@@ -719,9 +844,10 @@ async function handleSubmitPresensi(event) {
     return;
   }
 
-  el.btnSubmitPresensi.disabled = true;
+  state.isSubmitting = true;
   const origLabel = el.btnSubmitPresensi.textContent;
   el.btnSubmitPresensi.textContent = 'Mengirim Presensi...';
+  updateStepAndSubmitUI();
 
   try {
     const res = await apiPost({
@@ -743,8 +869,9 @@ async function handleSubmitPresensi(event) {
   } catch (err) {
     showFeedback(el.formFeedback, err.message, 'error');
   } finally {
-    el.btnSubmitPresensi.disabled = false;
+    state.isSubmitting = false;
     el.btnSubmitPresensi.textContent = origLabel;
+    updateStepAndSubmitUI();
   }
 }
 
@@ -760,6 +887,13 @@ function renderReceipt(data) {
     <div><span class="label-muted">Jarak / Akurasi</span><strong>${escapeHtml(String(data.jarakMeter))} m / ${escapeHtml(String(data.akurasiGpsMeter))} m</strong></div>
   `;
   el.receiptCard.classList.remove('hidden');
+
+  if (el.receiptCheckSvg) {
+    el.receiptCheckSvg.classList.remove('is-animated');
+    void el.receiptCheckSvg.getBoundingClientRect();
+    el.receiptCheckSvg.classList.add('is-animated');
+  }
+  el.receiptCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 /* ==================== DASBOR ADMIN ==================== */
@@ -780,7 +914,7 @@ async function handleAdminLogin(event) {
 
   const ok = await loadAdminDashboard(true);
   el.btnAdminLogin.disabled = false;
-  el.btnAdminLogin.textContent = 'Masuk';
+  el.btnAdminLogin.textContent = 'Masuk Dasbor Admin';
 
   if (ok) {
     el.adminPinInput.value = '';
@@ -867,7 +1001,7 @@ function renderPresensiTable(rows) {
         <td><span class="badge ${badgeClass}">${escapeHtml(r.statusPresensi)}</span></td>
         <td><code>${escapeHtml(r.deviceIdShort)}</code></td>
         <td>${safeUrl}</td>
-        <td><button type="button" class="btn btn-danger-outline btn-sm" data-reset-nip="${escapeHtml(r.nip)}" data-reset-nama="${escapeHtml(r.nama)}">Reset</button></td>
+        <td><button type="button" class="btn btn-danger-outline" data-reset-nip="${escapeHtml(r.nip)}" data-reset-nama="${escapeHtml(r.nama)}">Reset</button></td>
       </tr>
     `;
   }).join('');
@@ -890,7 +1024,7 @@ function renderBelumHadirTable(rows) {
       <td>${escapeHtml(r.jabatan)}</td>
       <td><code>${escapeHtml(r.deviceIdShort)}</code></td>
       <td>${r.terikat
-        ? `<button type="button" class="btn btn-danger-outline btn-sm" data-reset-nip="${escapeHtml(r.nip)}" data-reset-nama="${escapeHtml(r.nama)}">Reset</button>`
+        ? `<button type="button" class="btn btn-danger-outline" data-reset-nip="${escapeHtml(r.nip)}" data-reset-nama="${escapeHtml(r.nama)}">Reset</button>`
         : '<span class="small-text">-</span>'
       }</td>
     </tr>
@@ -981,7 +1115,6 @@ function downloadCsv(filename, headers, rows) {
 
 function csvCell(val) {
   let str = String(val === null || val === undefined ? '' : val);
-  // Cegah injeksi rumus pada aplikasi spreadsheet tanpa merusak NIP angka
   if (/^[=+\-@\t\r]/.test(str)) {
     str = "'" + str;
   }
@@ -997,7 +1130,7 @@ function showBanner(element, message) {
 
 function showFeedback(element, message, type) {
   element.textContent = message;
-  element.className = 'alert ' + (
+  element.className = 'alert span-full ' + (
     type === 'ok' ? 'alert-ok' :
     type === 'warn' ? 'alert-warn' : 'alert-error'
   );

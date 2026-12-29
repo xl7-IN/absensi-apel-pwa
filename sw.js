@@ -2,7 +2,7 @@
  * Service Worker Absensi Apel PWA
  * Ubah CACHE_VERSION setiap kali memperbarui berkas antarmuka agar cache diperbarui.
  */
-const CACHE_VERSION = 'absensi-apel-v1.0.0';
+const CACHE_VERSION = 'absensi-apel-v1.1.0';
 const CORE_CACHE_FILES = [
   './',
   './index.html',
@@ -43,7 +43,6 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
 
-  // Network-Only untuk seluruh pemanggilan API POST dan domain Google Apps Script
   if (request.method !== 'GET') {
     return;
   }
@@ -63,7 +62,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-First untuk berkas ikon dan gambar statis
   if (url.pathname.includes('/icons/') || /\.(png|jpg|jpeg|svg|webp)$/i.test(url.pathname)) {
     event.respondWith(
       caches.match(request).then((cached) => {
@@ -80,7 +78,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Stale-While-Revalidate untuk aset statis antarmuka HTML, CSS, JS, dan manifest
   event.respondWith(
     caches.match(request).then((cached) => {
       const fetchPromise = fetch(request)
