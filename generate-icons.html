@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Generator Ikon PWA Absensi Apel</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      max-width: 760px;
+      margin: 24px auto;
+      padding: 0 16px;
+      background: #f4f7fb;
+      color: #172333;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #d7e0eb;
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+    }
+    canvas {
+      max-width: 100%;
+      height: auto;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+    }
+    button {
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 0;
+      background: #0f4c81;
+      color: #ffffff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #0a365c;
+    }
+    .btn-all {
+      margin-top: 8px;
+      padding: 10px 16px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Generator Ikon PWA Absensi Apel</h1>
+  <p>Buka halaman ini di peramban komputer, lalu unduh keempat berkas PNG dan simpan ke dalam folder <code>icons/</code> pada repositori GitHub Pages.</p>
+  <button id="btnAll" class="btn-all" type="button">Unduh Semua Ikon Sekaligus</button>
+
+  <div id="previewGrid" class="grid"></div>
+
+  <script>
+    const ICON_SPECS = [
+      { filename: 'icon-192.png', size: 192, maskable: false, label: 'Ikon 192x192' },
+      { filename: 'icon-512.png', size: 512, maskable: false, label: 'Ikon 512x512' },
+      { filename: 'icon-maskable-512.png', size: 512, maskable: true, label: 'Maskable 512x512' },
+      { filename: 'apple-touch-icon.png', size: 180, maskable: false, label: 'Apple Touch 180x180' }
+    ];
+
+    function drawIcon(canvas, size, maskable) {
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, size, size);
+      grad.addColorStop(0, '#0f4c81');
+      grad.addColorStop(1, '#1565a8');
+
+      ctx.clearRect(0, 0, size, size);
+
+      if (maskable) {
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, size, size);
+      } else {
+        const r = size * 0.18;
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(r, 0);
+        ctx.lineTo(size - r, 0);
+        ctx.quadraticCurveTo(size, 0, size, r);
+        ctx.lineTo(size, size - r);
+        ctx.quadraticCurveTo(size, size, size - r, size);
+        ctx.lineTo(r, size);
+        ctx.quadraticCurveTo(0, size, 0, size - r);
+        ctx.lineTo(0, r);
+        ctx.quadraticCurveTo(0, 0, r, 0);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      const scale = maskable ? 0.62 : 0.78;
+      const cx = size / 2;
+      const cy = size * 0.45;
+      const crossSize = size * scale * 0.56;
+      const barThick = crossSize * 0.34;
+
+      // Palang kesehatan putih
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, cx - barThick / 2, cy - crossSize / 2, barThick, crossSize, barThick * 0.22);
+      roundRect(ctx, cx - crossSize / 2, cy - barThick / 2, crossSize, barThick, barThick * 0.22);
+
+      // Lencana centang hijau di sudut kanan bawah palang
+      const badgeR = crossSize * 0.27;
+      const bx = cx + crossSize * 0.32;
+      const by = cy + crossSize * 0.32;
+      ctx.beginPath();
+      ctx.arc(bx, by, badgeR, 0, Math.PI * 2);
+      ctx.fillStyle = '#16a34a';
+      ctx.fill();
+      ctx.lineWidth = Math.max(2, size * 0.015);
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(bx - badgeR * 0.42, by + badgeR * 0.02);
+      ctx.lineTo(bx - badgeR * 0.08, by + badgeR * 0.36);
+      ctx.lineTo(bx + badgeR * 0.45, by - badgeR * 0.28);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = Math.max(2, badgeR * 0.26);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      // Teks APEL di bawah
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `700 ${Math.round(size * (maskable ? 0.095 : 0.12))}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('APEL', cx, size * (maskable ? 0.77 : 0.84));
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function downloadCanvas(canvas, filename) {
+      canvas.toBlob((blob) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 'image/png');
+    }
+
+    const grid = document.getElementById('previewGrid');
+    const canvases = [];
+
+    ICON_SPECS.forEach((spec) => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      const title = document.createElement('strong');
+      title.textContent = spec.label;
+      const canvas = document.createElement('canvas');
+      canvas.style.width = '140px';
+      canvas.style.height = '140px';
+      canvas.style.marginTop = '8px';
+      drawIcon(canvas, spec.size, spec.maskable);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = 'Unduh PNG';
+      btn.addEventListener('click', () => downloadCanvas(canvas, spec.filename));
+
+      card.appendChild(title);
+      card.appendChild(canvas);
+      card.appendChild(document.createElement('br'));
+      card.appendChild(btn);
+      grid.appendChild(card);
+      canvases.push({ canvas, filename: spec.filename });
+    });
+
+    document.getElementById('btnAll').addEventListener('click', () => {
+      canvases.forEach((item, idx) => {
+        setTimeout(() => downloadCanvas(item.canvas, item.filename), idx * 300);
+      });
+    });
+  </script>
+</body>
+</html>
